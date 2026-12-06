@@ -4,8 +4,9 @@
 Idempotente: cada cartão carrega o ID da fonte (marcador op:ID) e é atualizado por esse ID,
 nunca por título. O estado de cada espelho (estado/<espelho>.json) guarda a referência e uma
 cópia de referência do item ('snap'), base para um caminho de volta, que precisa saber QUAL lado mudou.
-Status: o espelho recebe o status traduzido (nucleo.para_espelho); o hash e o 'snap' guardam o da
-fonte, para que a cópia de referência continue fiel a ela.
+Status: o espelho recebe o status traduzido (nucleo.para_espelho), validado em todos os espelhos
+da chamada antes da primeira escrita. O hash cobre o que o espelho recebe (uma mudança na
+equivalência configurada chega aos cartões já espelhados); o 'snap' guarda a fonte.
 Escopo: cada espelho declara o seu ("escopo" na configuração do espelho), porque cada quadro é a
 vitrine de um público. Espelho sem escopo declarado é recusado antes de qualquer escrita.
 """
@@ -60,6 +61,14 @@ def escopo_do_espelho(cfg, nome):
     return list(escopo)
 
 
+def chave(c, e):
+    """O que o hash cobre: o item da fonte e, quando a equivalência o traduziu, o que o espelho
+    recebe. Item do fluxo não muda de hash, e o quadro não é reescrito à toa."""
+    if e["status"] == c["status"] and not e["etiquetas"]:
+        return c
+    return dict(c, _espelho={"status": e["status"], "etiquetas": e["etiquetas"]})
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("espelhos", nargs="+", help="nomes definidos em 'espelhos' na configuração")
@@ -68,14 +77,18 @@ def main(argv=None):
     cfg = nucleo.carregar_config()
     escopos = {nome: escopo_do_espelho(cfg, nome) for nome in a.espelhos}   # valida tudo antes de escrever
     fonte = nucleo.fonte(cfg)
-    for nome in a.espelhos:
+    lotes = {}
+    for nome in a.espelhos:                     # lê e traduz todos os espelhos antes de escrever em algum
         escopo = escopos[nome]
         itens = [canonico(i, fonte.url) for p in escopo for i in fonte.itens(p, abertos=False)]
         itens = [c for c in itens if c["projeto_id"] in escopo]     # defesa extra: nada fora do escopo
         itens.sort(key=lambda c: (ORDEM.get(c["tipo"], 9), c["op_id"]))
-        # status traduzido para o vocabulário do espelho, item a item, antes de qualquer escrita
-        # (também no --simular): status sem equivalência para aqui, com o OP#, e não no meio da ida
+        # status traduzido para o vocabulário do espelho (também no --simular): status sem
+        # equivalência para aqui, com o OP#, antes da primeira escrita em qualquer espelho
         saida = {c["op_id"]: nucleo.para_espelho(cfg, c) for c in itens}
+        lotes[nome] = (escopo, itens, saida)
+    for nome in a.espelhos:
+        escopo, itens, saida = lotes[nome]
         sprints = {p: fonte.sprints(p) for p in escopo}
         esp = None if a.simular else nucleo.espelho(cfg, nome)
         est = carregar(cfg, nome)
@@ -84,7 +97,8 @@ def main(argv=None):
             salvar(cfg, nome, est)
         criados = atualizados = iguais = adotados = 0
         for c in itens:
-            h = hashlib.sha256(json.dumps(c, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
+            e = saida[c["op_id"]]                                  # o que o espelho recebe
+            h = hashlib.sha256(json.dumps(chave(c, e), sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
             reg = est.get(str(c["op_id"]))
             if reg and reg["hash"] == h:
                 iguais += 1
@@ -93,7 +107,7 @@ def main(argv=None):
                 print(f"  {'atualizar' if reg else 'criar':<9} OP#{c['op_id']} {c['assunto'][:60]}")
             else:
                 pai_ref = est.get(str(c["pai_id"]), {}).get("ref") if c["pai_id"] else None
-                ref = esp.upsert(saida[c["op_id"]], reg["ref"] if reg else None, pai_ref)
+                ref = esp.upsert(e, reg["ref"] if reg else None, pai_ref)
                 adotado = isinstance(ref, dict) and bool(ref.pop("_adotado", False))
                 est[str(c["op_id"])] = {"ref": ref, "hash": h, "snap": c}
                 salvar(cfg, nome, est)                         # grava a cada item: queda não duplica

@@ -101,8 +101,8 @@ python3 espelho.py arquivo                     # reflete no espelho local
 python3 espelho.py arquivo                     # segunda execução: nada muda
 python3 sm.py prova                            # quantas mudanças vieram do sistema agêntico
 
-python3 -m unittest discover -s testes -v      # 52 testes
-bash testes/sabotagens.sh                      # 55 defeitos plantados, todos detectados; 1 controle
+python3 -m unittest discover -s testes -v      # 55 testes
+bash testes/sabotagens.sh                      # 60 defeitos plantados, todos detectados; 1 controle
 ```
 
 As saídas indicadas valem para um clone novo; para repetir do zero, `rm -rf estado`. A medição
@@ -146,10 +146,13 @@ conteúdo do backlog: está no `.gitignore` e não deve ser versionado.
 `metodo.status_fluxo`. Um status criado só na fonte, como um de descarte, precisa de equivalência
 em `metodo.equivalencia_status`, por exemplo
 `{"Rejeitado": {"status": "Concluído", "etiqueta": "descartado"}}`: o item vai para a coluna
-indicada e leva a etiqueta (rótulo no GitHub e no Jira, etiqueta no Trello). A cópia de
-referência guarda o status da fonte. Status sem equivalência interrompe a simulação e a ida antes
-de qualquer escrita, com o identificador do item, para que a checagem diária por `--simular`
-pegue a falha e nenhum quadro fique atualizado pela metade.
+indicada e leva a etiqueta, se houver (rótulo no GitHub e no Jira, etiqueta no Trello; sem
+espaços, porque o rótulo do Jira não os aceita). A cópia de referência guarda o status da fonte, e
+o hash de cada item cobre o que o espelho recebe: mudar a equivalência atualiza, na ida seguinte,
+os cartões já espelhados. O status de todos os itens, em todos os espelhos da chamada, é traduzido
+antes da primeira escrita. Status sem equivalência, ou equivalência para uma coluna que não está
+no fluxo, interrompe a simulação e a ida com o identificador do item, para que uma execução com
+`--simular` acuse a falha e nenhum quadro fique atualizado pela metade.
 
 **Testes.** No espelho local, os testes conferem o conteúdo de cada cartão contra a fonte
 (coluna, título, horas, sprint, épico pai e descrição), e não só a contagem. As travas da DoD e
@@ -160,14 +163,18 @@ dele. Outro teste usa dois espelhos com escopos diferentes, um por público, e c
 quadro recebe só o seu: os itens, os projetos e as sprints. Com uma fonte externa que devolve
 também itens de outros projetos, o quadro do cliente continua recebendo só o seu. Reduzir o
 escopo e espelhar de novo mantém no quadro os cartões que já estavam lá. Um item com status de
-descarte chega à coluna de feito com a etiqueta, e um status sem equivalência para a simulação e a
-ida antes de tocar o quadro (sabotagens S51 a S55). As sabotagens S5 a S50
+descarte chega à coluna de feito com a etiqueta; uma mudança na equivalência chega aos cartões já
+espelhados; um status sem equivalência, ou uma equivalência inválida, para a simulação e a ida
+antes de tocar qualquer quadro, também com dois espelhos na mesma chamada (sabotagens S51 a S60).
+As sabotagens S5 a S50
 vêm das rodadas de auditoria: defeitos que a auditoria plantou e os testes da época não
 detectavam, mais sabotagens dirigidas a cada afirmação de comportamento deste texto. O script
 exige que cada trecho sabotado seja único no arquivo, para que uma sabotagem não altere uma
 ocorrência repetida em outro ponto do código e passe sem detecção, e verifica que todo teste é
 derrubado por pelo menos uma sabotagem. Os adaptadores das ferramentas reais dependem de conta e
-não têm teste automatizado; foram verificados contra as ferramentas no experimento.
+não têm teste automatizado; o que faziam no experimento foi verificado contra as ferramentas. A
+aplicação da etiqueta da equivalência de status nesses adaptadores é posterior e não foi
+verificada (ver o limite declarado em [RESULTADOS.md](RESULTADOS.md)).
 
 ## Licença
 

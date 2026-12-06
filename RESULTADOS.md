@@ -54,12 +54,16 @@ concluir são aplicadas. As regras residem fora delas, no código do método.
    parte (não publicado) e os adaptadores do Trello e do GitHub. No código publicado, a skill e
    os adaptadores leem de `metodo.status_fluxo`; nas ferramentas, os nomes precisam ser
    configurados uma vez para coincidir.
-4. **Um status criado só na fonte interrompia a ida no meio.** Um status de descarte, adotado na
-   fonte e ausente das colunas dos espelhos, fez a sincronização parar no primeiro item com ele,
-   com parte dos cartões já atualizada. A correção (05/12/2026) é uma equivalência declarada na
-   configuração (`metodo.equivalencia_status`: coluna de destino e etiqueta), validada item a item
-   antes de qualquer escrita, também na simulação. Coberto pelos testes da classe
-   `StatusSoDaFonte` e pelas sabotagens S51 a S55.
+
+## Defeito encontrado após o experimento
+
+**Um status criado só na fonte interrompia a ida no meio.** Um status de descarte, adotado na
+fonte depois do experimento e ausente das colunas dos espelhos, fez a sincronização parar no
+primeiro item com ele, com parte dos cartões já atualizada. A correção (05/12/2026) é uma
+equivalência declarada na configuração (`metodo.equivalencia_status`: coluna de destino e
+etiqueta opcional), traduzida para todos os espelhos da chamada antes da primeira escrita,
+também na simulação, e coberta pelo hash, para que uma mudança na equivalência chegue aos cartões
+já espelhados. Coberto pelos testes da classe `StatusSoDaFonte` e pelas sabotagens S51 a S60.
 
 ## Medição de uso (28/09/2026 a 02/10/2026)
 
@@ -122,7 +126,9 @@ adotado é que toda afirmação de comportamento verificável sem conta em ferra
 teste, e que esse teste detecte a sabotagem dirigida àquela afirmação. As afirmações sobre as
 ferramentas reais (rótulo `op-ID` no Jira, épico como etiqueta no Trello, custos de tradução,
 leitura do vocabulário pelos adaptadores, `gh auth login`) são evidência observada no
-experimento, declarada como tal: esses adaptadores não têm teste automatizado. A fonte externa
+experimento, declarada como tal: esses adaptadores não têm teste automatizado. A aplicação da
+etiqueta da equivalência de status nesses adaptadores (rótulo no GitHub e no Jira, etiqueta no
+Trello) é posterior ao experimento e não tem teste nem saída guardada neste repositório. A fonte externa
 usada nos testes expõe apenas a interface pública, mas delega à implementação local: os testes
 demonstram que as regras dependem somente da interface, não que uma fonte real diferente tenha a
 mesma semântica.

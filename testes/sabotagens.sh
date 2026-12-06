@@ -40,7 +40,7 @@ sabotar "S4 escopo ignorado (as duas camadas removidas)" FALHA \
 sabotar "S5 evidência só com espaços aceita pela DoD" FALHA \
   "$(troca sm.py "[('if destino == feito and not (a.evidencia or \"\").strip():', 'if destino == feito and not a.evidencia:')]")"
 sabotar "S6 status fora do hash: mudança de coluna não chega ao espelho" FALHA \
-  "$(troca espelho.py "[('json.dumps(c, sort_keys=True', 'json.dumps({k: v for k, v in c.items() if k != \"status\"}, sort_keys=True')]")"
+  "$(troca espelho.py "[('json.dumps(chave(c, e), sort_keys=True', 'json.dumps({k: v for k, v in chave(c, e).items() if k != \"status\"}, sort_keys=True')]")"
 sabotar "S7 espelho diz que atualiza mas não grava o cartão" FALHA \
   "$(troca adaptadores/arquivo_espelho.py "[('            d[\"cartoes\"][ref[\"cartao\"]] = cartao', '            pass')]")"
 sabotar "S8 espelho grava sempre a primeira coluna" FALHA \
@@ -74,7 +74,7 @@ sabotar "S20 WIP só vale para a coluna Em execução" FALHA \
 sabotar "S21 DoD só vale quando a fonte se chama arquivo" FALHA \
   "$(troca sm.py "[('    if destino == feito and not (a.evidencia or \"\").strip():', '    if f.nome == \"arquivo\" and destino == feito and not (a.evidencia or \"\").strip():')]")"
 sabotar "S22 o espelho escreve de volta na fonte" FALHA \
-  "$(troca espelho.py "[('ref = esp.upsert(saida[c[\"op_id\"]], reg[\"ref\"] if reg else None, pai_ref)', 'ref = esp.upsert(saida[c[\"op_id\"]], reg[\"ref\"] if reg else None, pai_ref); fonte.comentar(c[\"op_id\"], \"espelhado\")')]")"
+  "$(troca espelho.py "[('ref = esp.upsert(e, reg[\"ref\"] if reg else None, pai_ref)', 'ref = esp.upsert(e, reg[\"ref\"] if reg else None, pai_ref); fonte.comentar(c[\"op_id\"], \"espelhado\")')]")"
 sabotar "S23 adoção pelo título em vez do marcador" FALHA \
   "$(troca adaptadores/arquivo_espelho.py "[('if not ref and self.por_op.get(c[\"op_id\"]):', 'if not ref and any(v[\"titulo\"].split(\" · \")[0] == c[\"assunto\"] for v in d[\"cartoes\"].values()):'), ('ref, adotado = {\"cartao\": self.por_op[c[\"op_id\"]][0]}, True', 'ref, adotado = {\"cartao\": next(k for k, v in d[\"cartoes\"].items() if v[\"titulo\"].split(\" · \")[0] == c[\"assunto\"])}, True')]")"
 sabotar "S24 cópia de referência (snap) não é gravada" FALHA \
@@ -123,7 +123,7 @@ sabotar "S42 todos os espelhos recebem a união dos escopos" FALHA \
 sabotar "S43 espelho sem escopo herda todos os projetos" FALHA \
   "$(troca espelho.py "[('    escopo = conf.get(\"escopo\")', '    escopo = conf.get(\"escopo\") or [p[\"id\"] for p in nucleo.fonte(cfg).projetos()]')]")"
 sabotar "S44 escopo validado só depois de escrever no primeiro espelho" FALHA \
-  "$(troca espelho.py "[('    escopos = {nome: escopo_do_espelho(cfg, nome) for nome in a.espelhos}', '    escopos = {}'), ('        escopo = escopos[nome]', '        escopo = escopo_do_espelho(cfg, nome)')]")"
+  "$(troca espelho.py "[('    escopos = {nome: escopo_do_espelho(cfg, nome) for nome in a.espelhos}', '    escopos = {}'), ('        escopo = escopos[nome]', '        escopo = cfg[\"espelhos\"][nome].get(\"escopo\") or []'), ('        escopo, itens, saida = lotes[nome]', '        escopo_do_espelho(cfg, nome); escopo, itens, saida = lotes[nome]')]")"
 sabotar "S45 escopo global antigo aceito em silêncio" FALHA \
   "$(troca espelho.py "[('    if \"escopo_espelho\" in cfg:', '    if False:')]")"
 # Décima primeira rodada: estrutura, filtro e validação próprios de cada espelho.
@@ -146,9 +146,20 @@ sabotar "S52 etiqueta da equivalência não chega ao cartão" FALHA \
 sabotar "S53 status sem equivalência passa direto" FALHA \
   "$(troca nucleo.py "[('    if eq is None:\n', '    if eq is None:\n        return dict(c, etiquetas=[])\n')]")"
 sabotar "S54 a simulação não valida o status" FALHA \
-  "$(troca espelho.py "[('saida = {c[\"op_id\"]: nucleo.para_espelho(cfg, c) for c in itens}', 'saida = {} if a.simular else {c[\"op_id\"]: nucleo.para_espelho(cfg, c) for c in itens}')]")"
+  "$(troca espelho.py "[('saida = {c[\"op_id\"]: nucleo.para_espelho(cfg, c) for c in itens}', 'saida = {c[\"op_id\"]: dict(c, etiquetas=[]) if a.simular else nucleo.para_espelho(cfg, c) for c in itens}')]")"
 sabotar "S55 status validado só ao escrever cada item" FALHA \
-  "$(troca espelho.py "[('saida = {c[\"op_id\"]: nucleo.para_espelho(cfg, c) for c in itens}', 'saida = {}'), ('ref = esp.upsert(saida[c[\"op_id\"]],', 'ref = esp.upsert(nucleo.para_espelho(cfg, c),')]")"
+  "$(troca espelho.py "[('saida = {c[\"op_id\"]: nucleo.para_espelho(cfg, c) for c in itens}', 'saida = {}'), ('            e = saida[c[\"op_id\"]]', '            e = saida.get(c[\"op_id\"]) or nucleo.para_espelho(cfg, c)')]")"
+# Auditoria da correção do status só da fonte: vários espelhos, hash e equivalência inválida.
+sabotar "S56 status validado espelho a espelho, depois de escrever no anterior" FALHA \
+  "$(troca espelho.py "[('        saida = {c[\"op_id\"]: nucleo.para_espelho(cfg, c) for c in itens}', '        saida = None'), ('        escopo, itens, saida = lotes[nome]', '        escopo, itens, saida = lotes[nome]; saida = {c[\"op_id\"]: nucleo.para_espelho(cfg, c) for c in itens}')]")"
+sabotar "S57 hash só da fonte: mudança na equivalência não chega ao cartão" FALHA \
+  "$(troca espelho.py "[('json.dumps(chave(c, e), sort_keys=True', 'json.dumps(c, sort_keys=True')]")"
+sabotar "S58 equivalência para coluna inexistente aceita" FALHA \
+  "$(troca nucleo.py "[('    if eq.get(\"status\") not in fl:', '    if False:')]")"
+sabotar "S59 equivalência sem etiqueta gera etiqueta nula" FALHA \
+  "$(troca nucleo.py "[('etiquetas=[eq[\"etiqueta\"]] if eq.get(\"etiqueta\") else []', 'etiquetas=[eq.get(\"etiqueta\")]')]")"
+sabotar "S60 etiqueta com espaço aceita (o rótulo do Jira recusa)" FALHA \
+  "$(troca nucleo.py "[('and not any(x.isspace() for x in etiqueta)', '')]")"
 sabotar "C0 controle: nenhuma mudança de comportamento" PASSA \
   "$(troca sm.py "[('# noqa: E402', '# noqa: E402 ')]")"
 

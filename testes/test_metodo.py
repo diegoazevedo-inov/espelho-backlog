@@ -1,8 +1,8 @@
 """As regras do método e o espelhamento local, como testes. Roda sem rede e sem conta.
 
 Os adaptadores das ferramentas reais (OpenProject, Jira, Trello, GitHub) não têm teste
-automatizado aqui, porque dependem de conta; foram verificados contra as ferramentas no
-experimento (RESULTADOS.md).
+automatizado aqui, porque dependem de conta; o que eles faziam no experimento foi verificado
+contra as ferramentas (RESULTADOS.md). A etiqueta da equivalência de status, posterior, não foi.
 
     python3 -m unittest discover -s testes -v
 
@@ -400,6 +400,15 @@ class StatusSoDaFonte(Base):
         with open(arq, "w", encoding="utf-8") as f:
             json.dump(d, f, ensure_ascii=False)
 
+    def configurar(self, metodo=None, espelhos=None):
+        arq = os.path.join(self.tmp, "config.exemplo.json")
+        with open(arq, encoding="utf-8") as f:
+            cfg = json.load(f)
+        cfg["metodo"].update(metodo or {})
+        cfg["espelhos"].update(espelhos or {})
+        with open(arq, "w", encoding="utf-8") as f:
+            json.dump(cfg, f, ensure_ascii=False)
+
     def test_status_com_equivalencia_vai_para_a_coluna_de_feito_com_etiqueta(self):
         self.status_na_semente(6, "Rejeitado")
         r = self.espelho("arquivo")
@@ -425,6 +434,43 @@ class StatusSoDaFonte(Base):
         self.assertFalse(os.path.exists(os.path.join(self.tmp, "estado", "espelho-arquivo.json")),
                          "o quadro foi tocado antes da validação")
         self.assertFalse(os.path.exists(os.path.join(self.tmp, "estado", "arquivo.json")))
+
+    def test_status_invalido_num_espelho_nao_deixa_outro_gravado(self):
+        """Vários espelhos na mesma chamada: o status é validado em todos antes da primeira escrita."""
+        self.configurar(espelhos={
+            "a": {"adaptador": "arquivo_espelho", "arquivo": "estado/quadro-a.json", "escopo": ["produto-exemplo"]},
+            "b": {"adaptador": "arquivo_espelho", "arquivo": "estado/quadro-b.json", "escopo": ["projeto-restrito"]}})
+        self.status_na_semente(12, "Arquivado")                         # item só do escopo de b
+        r = self.espelho("a", "b")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("OP#12", r.stderr)
+        for arq in ("quadro-a.json", "a.json", "quadro-b.json", "b.json"):
+            self.assertFalse(os.path.exists(os.path.join(self.tmp, "estado", arq)), f"{arq} gravado")
+
+    def test_mudanca_na_equivalencia_chega_aos_cartoes_ja_espelhados(self):
+        self.status_na_semente(6, "Rejeitado")
+        self.espelho("arquivo")
+        self.configurar(metodo={"equivalencia_status": {"Rejeitado": {"status": "Backlog", "etiqueta": "cancelado"}}})
+        self.assertIn("0 criados, 1 atualizados, 10 sem mudança", self.espelho("--simular", "arquivo").stdout)
+        self.assertIn("0 criados, 1 atualizados", self.espelho("arquivo").stdout)
+        self.assertEqual(self.cartao_de(6)["coluna"], "Backlog")
+        self.assertEqual(self.cartao_de(6)["etiquetas"], ["cancelado"])
+        self.assertIn("0 criados, 0 atualizados, 11 sem mudança", self.espelho("arquivo").stdout)
+        self.configurar(metodo={"equivalencia_status": {"Rejeitado": {"status": "Backlog"}}})   # etiqueta é opcional
+        self.assertIn("0 criados, 1 atualizados", self.espelho("arquivo").stdout)
+        self.assertEqual(self.cartao_de(6)["etiquetas"], [])
+
+    def test_equivalencia_invalida_e_recusada_antes_de_escrever(self):
+        self.status_na_semente(6, "Rejeitado")
+        for eq, trecho in (({"status": "Concluido"}, "Concluido"),             # coluna que o espelho não tem
+                           ({"status": "Concluído", "etiqueta": "fora de uso"}, "sem espaços")):   # rótulo do Jira
+            self.configurar(metodo={"equivalencia_status": {"Rejeitado": eq}})
+            sim = self.espelho("--simular", "arquivo")
+            self.assertNotEqual(sim.returncode, 0, eq)
+            self.assertIn(trecho, sim.stderr)
+            r = self.espelho("arquivo")
+            self.assertNotEqual(r.returncode, 0, eq)
+            self.assertFalse(os.path.exists(os.path.join(self.tmp, "estado", "espelho-arquivo.json")))
 
 
 class Consultas(Base):

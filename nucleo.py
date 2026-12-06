@@ -82,7 +82,8 @@ def para_espelho(cfg, c):
     equivalência declarada em metodo.equivalencia_status: {"Rejeitado": {"status": "Concluído",
     "etiqueta": "descartado"}}. O item vai para a coluna indicada e leva a etiqueta, que cada
     espelho aplica do seu jeito (rótulo, etiqueta, label). Status sem equivalência é erro, com
-    o identificador do item: nenhum espelho recebe uma coluna que não tem.
+    o identificador do item: nenhum espelho recebe uma coluna que não tem. A etiqueta não pode
+    ter espaço, porque o rótulo do Jira não aceita.
     """
     fl = fluxo(cfg)
     if c["status"] in fl:
@@ -94,4 +95,7 @@ def para_espelho(cfg, c):
     if eq.get("status") not in fl:
         raise SystemExit(f"equivalencia_status: '{c['status']}' aponta para '{eq.get('status')}', "
                          "que não está em metodo.status_fluxo")
+    etiqueta = eq.get("etiqueta")
+    if etiqueta is not None and not (isinstance(etiqueta, str) and etiqueta and not any(x.isspace() for x in etiqueta)):
+        raise SystemExit(f"equivalencia_status: a etiqueta de '{c['status']}' deve ser um texto sem espaços")
     return dict(c, status=eq["status"], etiquetas=[eq["etiqueta"]] if eq.get("etiqueta") else [])
