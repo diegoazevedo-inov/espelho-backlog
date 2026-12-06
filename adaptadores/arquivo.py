@@ -91,11 +91,18 @@ class Fonte:
         self._gravar(d)
         return self._completo(d, novo)
 
-    def atualizar(self, id, status=None, assunto=None, horas=None, prioridade=None, sprint=None, pai=None, projeto=None):
+    def atualizar(self, id, status=None, assunto=None, horas=None, prioridade=None, sprint=None, pai=None, projeto=None,
+                  inicio=None, fim=None):
         d = self._ler()
         i = next((x for x in d["itens"] if x["id"] == id), None)
         if not i: raise SystemExit(f"item #{id} não existe")
         mud = []
+        # datas AAAA-MM-DD ('' tira); se só o prazo mudar para antes do início, o início acompanha
+        if fim is not None and inicio is None and fim and i["inicio"] and i["inicio"] > fim:
+            inicio = fim
+        for campo, valor in (("inicio", inicio), ("fim", fim)):
+            if valor is not None and i[campo] != (valor or None):
+                mud.append(f"{campo}: {i[campo]} → {valor or None}"); i[campo] = valor or None
         for campo, valor in (("status", status), ("assunto", assunto), ("horas", horas),
                              ("prioridade", prioridade), ("pai_id", pai)):
             if valor is not None and i[campo] != valor:

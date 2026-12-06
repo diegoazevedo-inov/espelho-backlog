@@ -101,8 +101,8 @@ python3 espelho.py arquivo                     # reflete no espelho local
 python3 espelho.py arquivo                     # segunda execução: nada muda
 python3 sm.py prova                            # quantas mudanças vieram do sistema agêntico
 
-python3 -m unittest discover -s testes -v      # 55 testes
-bash testes/sabotagens.sh                      # 60 defeitos plantados, todos detectados; 1 controle
+python3 -m unittest discover -s testes -v      # 56 testes
+bash testes/sabotagens.sh                      # 62 defeitos plantados, todos detectados; 1 controle
 ```
 
 As saídas indicadas valem para um clone novo; para repetir do zero, `rm -rf estado`. A medição
@@ -166,6 +166,7 @@ escopo e espelhar de novo mantém no quadro os cartões que já estavam lá. Um 
 descarte chega à coluna de feito com a etiqueta; uma mudança na equivalência chega aos cartões já
 espelhados; um status sem equivalência, ou uma equivalência inválida, para a simulação e a ida
 antes de tocar qualquer quadro, também com dois espelhos na mesma chamada (sabotagens S51 a S60).
+O `sm editar` muda e tira as datas de início e de prazo (S61 e S62).
 As sabotagens S5 a S50
 vêm das rodadas de auditoria: defeitos que a auditoria plantou e os testes da época não
 detectavam, mais sabotagens dirigidas a cada afirmação de comportamento deste texto. O script

@@ -88,8 +88,9 @@ def cmd_comentar(f, a):
 
 
 def cmd_editar(f, a):
+    datas = {k: v for k, v in (("inicio", a.inicio), ("fim", a.fim)) if v is not None}   # só quando pedidas
     print("atualizado: " + linha(f.atualizar(a.id, assunto=a.assunto, horas=a.horas, prioridade=a.prioridade,
-                                              sprint=a.sprint, pai=a.pai)))
+                                              sprint=a.sprint, pai=a.pai, **datas)))
 
 
 def sprint_atual(f, projeto, nome=None):
@@ -158,7 +159,9 @@ def main(argv=None):
     x.add_argument("--nota"); x.add_argument("--forcar", action="store_true"); x.set_defaults(fn=cmd_mover)
     x = sp.add_parser("comentar"); x.add_argument("id", type=int); x.add_argument("texto"); x.set_defaults(fn=cmd_comentar)
     x = sp.add_parser("editar"); x.add_argument("id", type=int); x.add_argument("--assunto"); x.add_argument("--horas", type=float)
-    x.add_argument("--prioridade"); x.add_argument("--sprint", help="nome da sprint, ou '' para tirar"); x.add_argument("--pai", type=int); x.set_defaults(fn=cmd_editar)
+    x.add_argument("--prioridade"); x.add_argument("--sprint", help="nome da sprint, ou '' para tirar"); x.add_argument("--pai", type=int)
+    x.add_argument("--inicio", help="data de início AAAA-MM-DD, ou '' para tirar")
+    x.add_argument("--fim", help="prazo AAAA-MM-DD, ou '' para tirar"); x.set_defaults(fn=cmd_editar)
     x = sp.add_parser("sprint"); x.add_argument("-p", "--projeto", default=padrao); x.add_argument("nome", nargs="?"); x.set_defaults(fn=cmd_sprint)
     x = sp.add_parser("wip"); x.add_argument("-p", "--projeto"); x.set_defaults(fn=cmd_wip)
     x = sp.add_parser("prova"); x.add_argument("--desde", default="2000-01-01"); x.set_defaults(fn=cmd_prova)

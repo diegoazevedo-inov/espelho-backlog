@@ -488,6 +488,17 @@ class Consultas(Base):
         self.assertEqual((novo["assunto"], novo["sprint"], novo["inicio"], novo["fim"]),
                          ("Item novo", "S2", "2026-10-19", "2026-10-30"))
 
+    def test_editar_muda_e_tira_as_datas(self):
+        def datas():
+            i = next(i for i in self.fonte_bruta()["itens"] if i["id"] == 3)
+            return i["inicio"], i["fim"]
+        self.assertEqual(self.sm("editar", "3", "--fim", "2026-10-09").returncode, 0)
+        self.assertEqual(datas(), ("2026-10-05", "2026-10-09"))
+        self.sm("editar", "3", "--fim", "2026-10-01")                  # prazo antes do início: o início acompanha
+        self.assertEqual(datas(), ("2026-10-01", "2026-10-01"))
+        self.sm("editar", "3", "--inicio", "", "--fim", "")
+        self.assertEqual(datas(), (None, None))
+
     def test_itens_lista_os_itens_do_projeto(self):
         out = self.sm("itens", "-p", "produto-exemplo").stdout
         self.assertEqual(sum(1 for l in out.splitlines() if l.startswith("#")), 11)

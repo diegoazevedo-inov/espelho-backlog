@@ -116,8 +116,20 @@ class Fonte:
         if horas is not None: corpo["estimatedTime"] = f"PT{float(horas):g}H"
         return self._item(self._req("POST", f"/api/v3/projects/{projeto}/work_packages", corpo))
 
-    def atualizar(self, id, status=None, assunto=None, horas=None, prioridade=None, sprint=None, pai=None, projeto=None):
+    def atualizar(self, id, status=None, assunto=None, horas=None, prioridade=None, sprint=None, pai=None, projeto=None,
+                  inicio=None, fim=None):
         atual = self.item(id); L = {}; corpo = {"lockVersion": atual["lock"]}
+        # Datas (AAAA-MM-DD; '' tira). Se só o prazo mudar para antes do início, o início acompanha.
+        if fim is not None:
+            corpo["dueDate"] = fim or None
+            if inicio is None and fim and atual.get("inicio") and atual["inicio"] > fim:
+                inicio = fim
+        if inicio is not None: corpo["startDate"] = inicio or None
+        # Item "apenas dias úteis" tem sábado e domingo empurrados para o dia útil seguinte. Data pedida
+        # em fim de semana passa a aceitar dias não úteis: vale a data que a pessoa pediu.
+        import datetime as _dt
+        if any(d and _dt.date.fromisoformat(d).weekday() >= 5 for d in (corpo.get("startDate"), corpo.get("dueDate"))):
+            corpo["ignoreNonWorkingDays"] = True
         if status: L["status"] = {"href": f"/api/v3/statuses/{self.status_id(status)}"}
         if prioridade: L["priority"] = {"href": f"/api/v3/priorities/{self.prioridade_id(prioridade)}"}
         if pai is not None: L["parent"] = {"href": f"/api/v3/work_packages/{pai}" if pai else None}

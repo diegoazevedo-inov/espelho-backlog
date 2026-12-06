@@ -24,7 +24,7 @@ sm criar [-p PROJ] "assunto" [--pai ID] [--horas N] [--prioridade Alta] [--sprin
 sm mover ID "<status>" [--nota "..."]         # recusa se o WIP estiver cheio
 sm mover ID "<status final>" --evidencia "..." [--ressalva "..."]   # sem evidência, recusa
 sm comentar ID "texto"
-sm editar ID [--assunto] [--horas] [--prioridade] [--sprint S2 | --sprint ''] [--pai ID]
+sm editar ID [--assunto] [--horas] [--prioridade] [--sprint S2 | --sprint ''] [--pai ID] [--inicio AAAA-MM-DD] [--fim AAAA-MM-DD]
 sm prova [--desde AAAA-MM-DD]
 ```
 

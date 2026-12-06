@@ -1,4 +1,4 @@
-# Integração contínua: os 55 testes rodam sozinhos a cada push ou pull request.
+# Integração contínua: os 56 testes rodam sozinhos a cada push ou pull request.
 name: testes
 
 on:

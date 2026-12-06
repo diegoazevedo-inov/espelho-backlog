@@ -160,6 +160,11 @@ sabotar "S59 equivalência sem etiqueta gera etiqueta nula" FALHA \
   "$(troca nucleo.py "[('etiquetas=[eq[\"etiqueta\"]] if eq.get(\"etiqueta\") else []', 'etiquetas=[eq.get(\"etiqueta\")]')]")"
 sabotar "S60 etiqueta com espaço aceita (o rótulo do Jira recusa)" FALHA \
   "$(troca nucleo.py "[('and not any(x.isspace() for x in etiqueta)', '')]")"
+# Datas pelo sm editar (comportamento que existia só na versão de uso).
+sabotar "S61 sm editar ignora --inicio e --fim" FALHA \
+  "$(troca sm.py "[('**datas)))', ')))')]")"
+sabotar "S62 prazo antes do início deixa o item com datas invertidas" FALHA \
+  "$(troca adaptadores/arquivo.py "[('            inicio = fim\n', '            pass\n')]")"
 sabotar "C0 controle: nenhuma mudança de comportamento" PASSA \
   "$(troca sm.py "[('# noqa: E402', '# noqa: E402 ')]")"
 
