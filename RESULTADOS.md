@@ -54,6 +54,12 @@ concluir são aplicadas. As regras residem fora delas, no código do método.
    parte (não publicado) e os adaptadores do Trello e do GitHub. No código publicado, a skill e
    os adaptadores leem de `metodo.status_fluxo`; nas ferramentas, os nomes precisam ser
    configurados uma vez para coincidir.
+4. **Um status criado só na fonte interrompia a ida no meio.** Um status de descarte, adotado na
+   fonte e ausente das colunas dos espelhos, fez a sincronização parar no primeiro item com ele,
+   com parte dos cartões já atualizada. A correção (05/12/2026) é uma equivalência declarada na
+   configuração (`metodo.equivalencia_status`: coluna de destino e etiqueta), validada item a item
+   antes de qualquer escrita, também na simulação. Coberto pelos testes da classe
+   `StatusSoDaFonte` e pelas sabotagens S51 a S55.
 
 ## Medição de uso (28/09/2026 a 02/10/2026)
 

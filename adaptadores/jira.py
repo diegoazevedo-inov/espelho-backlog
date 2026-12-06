@@ -5,6 +5,7 @@ Identidade: rótulo op-<ID> (variação do marcador op:ID, porque rótulo não a
 Horas → campo de story points (1 ponto = 1 hora): projeto gerenciado pela equipe não expõe
 controle de tempo na criação. É uma tradução imposta pela ferramenta, e fica declarada aqui.
 Status: os nomes da configuração precisam existir no fluxo do projeto (transição por nome).
+Status só da fonte chegam já traduzidos (metodo.equivalencia_status), com a etiqueta como rótulo.
 Credenciais em <ESPELHO_CREDENCIAIS>/jira.env: JIRA_SITE, JIRA_EMAIL, JIRA_TOKEN.
 IDs de tipos e campos variam por instalação: vêm da configuração do espelho.
 """
@@ -92,6 +93,7 @@ class Espelho:
         rot = [f"op-{c['op_id']}", "projeto-" + c["projeto_id"]]
         if c["tipo"] == "Marco": rot.append("marco")
         if c["bucket"] == "Rotina": rot.append("rotina")
+        rot += c.get("etiquetas", [])                         # da equivalência de status (ex.: descartado)
         f = {"summary": (("[Marco] " if c["tipo"] == "Marco" else "") + c["assunto"])[:250],
              "description": adf(c["descricao"], c["op_url"]), "labels": rot, "duedate": c["fim"]}
         if c["tipo"] != "Épico": f["priority"] = {"id": PRIO.get(c["prioridade"], PRIO.get("Normal"))}

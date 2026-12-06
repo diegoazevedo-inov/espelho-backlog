@@ -2,6 +2,7 @@
   "metodo": {
     "status_fluxo": ["Backlog", "Pronto", "Em execução", "Em auditoria", "Concluído"],
     "status_feito": "Concluído",
+    "equivalencia_status": {"Rejeitado": {"status": "Concluído", "etiqueta": "descartado"}},
     "projeto_padrao": "produto-exemplo",
     "wip": {"produto-exemplo": {"Em execução": 2, "Em auditoria": 2}},
     "capacidade_horas_sprint": {"produto-exemplo": 20},

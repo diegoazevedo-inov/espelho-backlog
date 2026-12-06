@@ -74,7 +74,7 @@ sabotar "S20 WIP só vale para a coluna Em execução" FALHA \
 sabotar "S21 DoD só vale quando a fonte se chama arquivo" FALHA \
   "$(troca sm.py "[('    if destino == feito and not (a.evidencia or \"\").strip():', '    if f.nome == \"arquivo\" and destino == feito and not (a.evidencia or \"\").strip():')]")"
 sabotar "S22 o espelho escreve de volta na fonte" FALHA \
-  "$(troca espelho.py "[('ref = esp.upsert(c, reg[\"ref\"] if reg else None, pai_ref)', 'ref = esp.upsert(c, reg[\"ref\"] if reg else None, pai_ref); fonte.comentar(c[\"op_id\"], \"espelhado\")')]")"
+  "$(troca espelho.py "[('ref = esp.upsert(saida[c[\"op_id\"]], reg[\"ref\"] if reg else None, pai_ref)', 'ref = esp.upsert(saida[c[\"op_id\"]], reg[\"ref\"] if reg else None, pai_ref); fonte.comentar(c[\"op_id\"], \"espelhado\")')]")"
 sabotar "S23 adoção pelo título em vez do marcador" FALHA \
   "$(troca adaptadores/arquivo_espelho.py "[('if not ref and self.por_op.get(c[\"op_id\"]):', 'if not ref and any(v[\"titulo\"].split(\" · \")[0] == c[\"assunto\"] for v in d[\"cartoes\"].values()):'), ('ref, adotado = {\"cartao\": self.por_op[c[\"op_id\"]][0]}, True', 'ref, adotado = {\"cartao\": next(k for k, v in d[\"cartoes\"].items() if v[\"titulo\"].split(\" · \")[0] == c[\"assunto\"])}, True')]")"
 sabotar "S24 cópia de referência (snap) não é gravada" FALHA \
@@ -138,6 +138,17 @@ sabotar "S49 escopo em texto vira lista de caracteres" FALHA \
 # Décima segunda rodada: o espelho só cria e atualiza; reduzir o escopo não apaga cartões.
 sabotar "S50 cartões fora do escopo atual são apagados do quadro" FALHA \
   "$(troca adaptadores/arquivo_espelho.py "[('        self._gravar(d)\n        self._indexar()', '        vivos = {i[\"id\"] for p in projetos for i in nucleo.fonte(self.cfg).itens(p, abertos=False)}\n        d[\"cartoes\"] = {k: v for k, v in d[\"cartoes\"].items() if int(v[\"descricao\"].rsplit(\"op:\", 1)[1]) in vivos}\n        self._gravar(d)\n        self._indexar()')]")"
+# Status que existe só na fonte (Rejeitado): equivalência declarada, validada antes de escrever.
+sabotar "S51 equivalência ignorada: status da fonte vai cru para o espelho" FALHA \
+  "$(troca nucleo.py "[('return dict(c, status=eq[\"status\"], etiquetas=', 'return dict(c, etiquetas=')]")"
+sabotar "S52 etiqueta da equivalência não chega ao cartão" FALHA \
+  "$(troca adaptadores/arquivo_espelho.py "[('\"etiquetas\": list(c.get(\"etiquetas\", []))', '\"etiquetas\": []')]")"
+sabotar "S53 status sem equivalência passa direto" FALHA \
+  "$(troca nucleo.py "[('    if eq is None:\n', '    if eq is None:\n        return dict(c, etiquetas=[])\n')]")"
+sabotar "S54 a simulação não valida o status" FALHA \
+  "$(troca espelho.py "[('saida = {c[\"op_id\"]: nucleo.para_espelho(cfg, c) for c in itens}', 'saida = {} if a.simular else {c[\"op_id\"]: nucleo.para_espelho(cfg, c) for c in itens}')]")"
+sabotar "S55 status validado só ao escrever cada item" FALHA \
+  "$(troca espelho.py "[('saida = {c[\"op_id\"]: nucleo.para_espelho(cfg, c) for c in itens}', 'saida = {}'), ('ref = esp.upsert(saida[c[\"op_id\"]],', 'ref = esp.upsert(nucleo.para_espelho(cfg, c),')]")"
 sabotar "C0 controle: nenhuma mudança de comportamento" PASSA \
   "$(troca sm.py "[('# noqa: E402', '# noqa: E402 ')]")"
 

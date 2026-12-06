@@ -4,6 +4,8 @@
 Idempotente: cada cartão carrega o ID da fonte (marcador op:ID) e é atualizado por esse ID,
 nunca por título. O estado de cada espelho (estado/<espelho>.json) guarda a referência e uma
 cópia de referência do item ('snap'), base para um caminho de volta, que precisa saber QUAL lado mudou.
+Status: o espelho recebe o status traduzido (nucleo.para_espelho); o hash e o 'snap' guardam o da
+fonte, para que a cópia de referência continue fiel a ela.
 Escopo: cada espelho declara o seu ("escopo" na configuração do espelho), porque cada quadro é a
 vitrine de um público. Espelho sem escopo declarado é recusado antes de qualquer escrita.
 """
@@ -71,6 +73,9 @@ def main(argv=None):
         itens = [canonico(i, fonte.url) for p in escopo for i in fonte.itens(p, abertos=False)]
         itens = [c for c in itens if c["projeto_id"] in escopo]     # defesa extra: nada fora do escopo
         itens.sort(key=lambda c: (ORDEM.get(c["tipo"], 9), c["op_id"]))
+        # status traduzido para o vocabulário do espelho, item a item, antes de qualquer escrita
+        # (também no --simular): status sem equivalência para aqui, com o OP#, e não no meio da ida
+        saida = {c["op_id"]: nucleo.para_espelho(cfg, c) for c in itens}
         sprints = {p: fonte.sprints(p) for p in escopo}
         esp = None if a.simular else nucleo.espelho(cfg, nome)
         est = carregar(cfg, nome)
@@ -88,7 +93,7 @@ def main(argv=None):
                 print(f"  {'atualizar' if reg else 'criar':<9} OP#{c['op_id']} {c['assunto'][:60]}")
             else:
                 pai_ref = est.get(str(c["pai_id"]), {}).get("ref") if c["pai_id"] else None
-                ref = esp.upsert(c, reg["ref"] if reg else None, pai_ref)
+                ref = esp.upsert(saida[c["op_id"]], reg["ref"] if reg else None, pai_ref)
                 adotado = isinstance(ref, dict) and bool(ref.pop("_adotado", False))
                 est[str(c["op_id"])] = {"ref": ref, "hash": h, "snap": c}
                 salvar(cfg, nome, est)                         # grava a cada item: queda não duplica

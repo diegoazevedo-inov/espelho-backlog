@@ -52,7 +52,8 @@ class Espelho:
     def upsert(self, c, ref, pai_ref):
         d = self._ler()
         cartao = {"titulo": c["assunto"] + (f" · {c['horas']:g}h" if c["horas"] else ""),
-                  "coluna": c["status"], "tipo": c["tipo"], "sprint": c["sprint"],
+                  "coluna": c["status"], "etiquetas": list(c.get("etiquetas", [])),
+                  "tipo": c["tipo"], "sprint": c["sprint"],
                   "pai": pai_ref["cartao"] if pai_ref else None,
                   "descricao": f"Espelho da fonte da verdade: {c['op_url']}\n\n{c['descricao'] or ''}\n\nop:{c['op_id']}"}
         adotado = False

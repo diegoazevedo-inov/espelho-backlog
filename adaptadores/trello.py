@@ -80,6 +80,7 @@ class Espelho:
         if c["prioridade"] == "Alta": ids.append(self._rotulo("Prioridade alta", "red"))
         if c["tipo"] == "Marco": ids.append(self._rotulo("Marco", "yellow"))
         ids.append(self._rotulo(c["projeto_id"], "sky"))
+        for r in c.get("etiquetas", []): ids.append(self._rotulo(r, "black"))   # da equivalência de status
         nome = c["assunto"] + (f" · {c['horas']:g}h" if c["horas"] else "")
         desc = (f"Espelho — **fonte da verdade:** [OP#{c['op_id']}]({c['op_url']}). "
                 f"Mão única: mudanças feitas aqui não voltam e serão sobrescritas.\n\n{c['descricao'] or ''}\n\nop:{c['op_id']}")

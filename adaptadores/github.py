@@ -135,6 +135,11 @@ class Espelho:
                 ROTULOS[r] = "1d76db"
         if c["prioridade"] == "Alta": rot.append("prioridade:alta")
         if c["bucket"] == "Rotina": rot.append("rotina")
+        for r in c.get("etiquetas", []):                    # da equivalência de status (ex.: descartado)
+            if r not in ROTULOS:
+                self._rest("POST", f"/repos/{self.login}/{REPO}/labels", {"name": r, "color": "cfd3d7"}, ok404=True)
+                ROTULOS[r] = "cfd3d7"
+            rot.append(r)
         feito = c["status"] == nucleo.status_feito(self.cfg)
         dados = {"title": titulo[:250], "body": corpo, "labels": rot, "state": "closed" if feito else "open"}
         if feito: dados["state_reason"] = "completed"

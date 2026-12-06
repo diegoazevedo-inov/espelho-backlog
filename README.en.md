@@ -81,8 +81,8 @@ possible to tell which side changed without relying on each tool's clock.
 Python 3 (tested on 3.13), no dependencies, no network, no accounts:
 
 ```bash
-python3 -m unittest discover -s testes -v      # 50 tests
-bash testes/sabotagens.sh                      # 50 planted defects, all detected; 1 control
+python3 -m unittest discover -s testes -v      # 52 tests
+bash testes/sabotagens.sh                      # 55 planted defects, all detected; 1 control
 ```
 
 The usage measurement in RESULTADOS.md was taken on data that is not published. The `sm prova`

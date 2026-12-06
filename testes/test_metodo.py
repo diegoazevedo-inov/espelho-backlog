@@ -389,6 +389,44 @@ class Espelhamento(Base):
                     self.assertNotIn(valor, espelhado, f"campo '{campo}' do item {i['id']} vazou")
 
 
+class StatusSoDaFonte(Base):
+    """Status que existe só na fonte (ex.: Rejeitado, para item descartado) e não nos espelhos."""
+
+    def status_na_semente(self, item_id, status):
+        arq = os.path.join(self.tmp, "exemplos", "backlog-ficticio.json")
+        with open(arq, encoding="utf-8") as f:
+            d = json.load(f)
+        next(i for i in d["itens"] if i["id"] == item_id)["status"] = status
+        with open(arq, "w", encoding="utf-8") as f:
+            json.dump(d, f, ensure_ascii=False)
+
+    def test_status_com_equivalencia_vai_para_a_coluna_de_feito_com_etiqueta(self):
+        self.status_na_semente(6, "Rejeitado")
+        r = self.espelho("arquivo")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("11 criados", r.stdout)
+        self.assertEqual(self.cartao_de(6)["coluna"], "Concluído")
+        self.assertEqual(self.cartao_de(6)["etiquetas"], ["descartado"])
+        self.assertEqual(self.cartao_de(3)["etiquetas"], [])            # só o item descartado leva a etiqueta
+        with open(os.path.join(self.tmp, "estado", "arquivo.json"), encoding="utf-8") as f:
+            snap = json.load(f)["6"]["snap"]
+        self.assertEqual(snap["status"], "Rejeitado")                   # a cópia de referência fica fiel à fonte
+        self.assertIn("0 criados, 0 atualizados, 11 sem mudança", self.espelho("arquivo").stdout)
+
+    def test_status_sem_equivalencia_para_a_simulacao_e_a_ida_antes_de_escrever(self):
+        self.status_na_semente(6, "Arquivado")
+        sim = self.espelho("--simular", "arquivo")
+        self.assertNotEqual(sim.returncode, 0)                          # a checagem diária pega a falha
+        self.assertIn("OP#6", sim.stderr)
+        self.assertIn("Arquivado", sim.stderr)
+        r = self.espelho("arquivo")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("OP#6", r.stderr)
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "estado", "espelho-arquivo.json")),
+                         "o quadro foi tocado antes da validação")
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "estado", "arquivo.json")))
+
+
 class Consultas(Base):
     def test_projetos_lista_os_projetos(self):
         out = self.sm("projetos").stdout

@@ -101,8 +101,8 @@ python3 espelho.py arquivo                     # reflete no espelho local
 python3 espelho.py arquivo                     # segunda execução: nada muda
 python3 sm.py prova                            # quantas mudanças vieram do sistema agêntico
 
-python3 -m unittest discover -s testes -v      # 50 testes
-bash testes/sabotagens.sh                      # 50 defeitos plantados, todos detectados; 1 controle
+python3 -m unittest discover -s testes -v      # 52 testes
+bash testes/sabotagens.sh                      # 55 defeitos plantados, todos detectados; 1 controle
 ```
 
 As saídas indicadas valem para um clone novo; para repetir do zero, `rm -rf estado`. A medição
@@ -142,6 +142,15 @@ fora deste repositório, de fonte ou de espelho, é indicado pelo nome do módul
 (`pacote.modulo`). O diretório `estado/` guarda a cópia de cada item espelhado, ou seja, o
 conteúdo do backlog: está no `.gitignore` e não deve ser versionado.
 
+**Status que existem só na fonte.** Os espelhos conhecem apenas as colunas de
+`metodo.status_fluxo`. Um status criado só na fonte, como um de descarte, precisa de equivalência
+em `metodo.equivalencia_status`, por exemplo
+`{"Rejeitado": {"status": "Concluído", "etiqueta": "descartado"}}`: o item vai para a coluna
+indicada e leva a etiqueta (rótulo no GitHub e no Jira, etiqueta no Trello). A cópia de
+referência guarda o status da fonte. Status sem equivalência interrompe a simulação e a ida antes
+de qualquer escrita, com o identificador do item, para que a checagem diária por `--simular`
+pegue a falha e nenhum quadro fique atualizado pela metade.
+
 **Testes.** No espelho local, os testes conferem o conteúdo de cada cartão contra a fonte
 (coluna, título, horas, sprint, épico pai e descrição), e não só a contagem. As travas da DoD e
 do WIP rodam também com uma fonte externa que não herda da local e só expõe a interface pública
@@ -150,7 +159,9 @@ um projeto fora do escopo, e o teste de escopo procura no espelho cada campo de 
 dele. Outro teste usa dois espelhos com escopos diferentes, um por público, e confere que cada
 quadro recebe só o seu: os itens, os projetos e as sprints. Com uma fonte externa que devolve
 também itens de outros projetos, o quadro do cliente continua recebendo só o seu. Reduzir o
-escopo e espelhar de novo mantém no quadro os cartões que já estavam lá. As sabotagens S5 a S50
+escopo e espelhar de novo mantém no quadro os cartões que já estavam lá. Um item com status de
+descarte chega à coluna de feito com a etiqueta, e um status sem equivalência para a simulação e a
+ida antes de tocar o quadro (sabotagens S51 a S55). As sabotagens S5 a S50
 vêm das rodadas de auditoria: defeitos que a auditoria plantou e os testes da época não
 detectavam, mais sabotagens dirigidas a cada afirmação de comportamento deste texto. O script
 exige que cada trecho sabotado seja único no arquivo, para que uma sabotagem não altere uma

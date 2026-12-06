@@ -73,3 +73,25 @@ def fluxo(cfg):
 
 def status_feito(cfg):
     return cfg["metodo"]["status_feito"]
+
+
+def para_espelho(cfg, c):
+    """O item com o status traduzido para o vocabulário dos espelhos (metodo.status_fluxo).
+
+    Um status da fonte fora do fluxo (ex.: um status de descarte criado só na fonte) precisa de
+    equivalência declarada em metodo.equivalencia_status: {"Rejeitado": {"status": "Concluído",
+    "etiqueta": "descartado"}}. O item vai para a coluna indicada e leva a etiqueta, que cada
+    espelho aplica do seu jeito (rótulo, etiqueta, label). Status sem equivalência é erro, com
+    o identificador do item: nenhum espelho recebe uma coluna que não tem.
+    """
+    fl = fluxo(cfg)
+    if c["status"] in fl:
+        return dict(c, etiquetas=[])
+    eq = cfg["metodo"].get("equivalencia_status", {}).get(c["status"])
+    if eq is None:
+        raise SystemExit(f"OP#{c.get('op_id', c.get('id'))}: status '{c['status']}' fora do fluxo e sem "
+                         "equivalência em metodo.equivalencia_status")
+    if eq.get("status") not in fl:
+        raise SystemExit(f"equivalencia_status: '{c['status']}' aponta para '{eq.get('status')}', "
+                         "que não está em metodo.status_fluxo")
+    return dict(c, status=eq["status"], etiquetas=[eq["etiqueta"]] if eq.get("etiqueta") else [])
