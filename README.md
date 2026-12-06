@@ -131,7 +131,8 @@ foi espelhado: cartões de projetos retirados do escopo precisam ser removidos n
 rótulo não aceita dois-pontos. O estado local de quem sincroniza acelera o trabalho, mas o
 marcador é a identidade de última instância: antes de criar, procura-se o marcador, e o que já
 existe é adotado. Exceção declarada: no Trello, que não tem épico, o épico vira uma etiqueta,
-achada pelo nome.
+achada pelo nome. No Jira gerenciado pela equipe, só um épico pode ser pai de uma tarefa: tarefa
+filha de outra tarefa vai sem o campo pai e leva o rótulo `pai-op-ID`.
 
 **Configuração.** Nomes da instalação (projetos, quadros, repositório, fuso, IDs de tipos e
 campos do Jira) vêm da configuração. O código só tem valores padrão, todos sobrescrevíveis: IDs

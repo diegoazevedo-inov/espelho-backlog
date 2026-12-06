@@ -128,7 +128,9 @@ ferramentas reais (rótulo `op-ID` no Jira, épico como etiqueta no Trello, cust
 leitura do vocabulário pelos adaptadores, `gh auth login`) são evidência observada no
 experimento, declarada como tal: esses adaptadores não têm teste automatizado. A aplicação da
 etiqueta da equivalência de status nesses adaptadores (rótulo no GitHub e no Jira, etiqueta no
-Trello) é posterior ao experimento e não tem teste nem saída guardada neste repositório. A fonte externa
+Trello) é posterior ao experimento e não tem teste nem saída guardada neste repositório; o mesmo
+vale para a hierarquia no Jira (campo pai só quando o pai é épico, rótulo `pai-op-ID` quando o
+pai é tarefa). A fonte externa
 usada nos testes expõe apenas a interface pública, mas delega à implementação local: os testes
 demonstram que as regras dependem somente da interface, não que uma fonte real diferente tenha a
 mesma semântica.

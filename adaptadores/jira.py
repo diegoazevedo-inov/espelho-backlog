@@ -6,6 +6,8 @@ Horas → campo de story points (1 ponto = 1 hora): projeto gerenciado pela equi
 controle de tempo na criação. É uma tradução imposta pela ferramenta, e fica declarada aqui.
 Status: os nomes da configuração precisam existir no fluxo do projeto (transição por nome).
 Status só da fonte chegam já traduzidos (metodo.equivalencia_status), com a etiqueta como rótulo.
+Hierarquia: no projeto gerenciado pela equipe, só um épico pode ser pai de uma tarefa. O campo
+pai vai só quando o pai é épico; tarefa filha de tarefa leva o rótulo pai-op-<ID do pai>.
 Credenciais em <ESPELHO_CREDENCIAIS>/jira.env: JIRA_SITE, JIRA_EMAIL, JIRA_TOKEN.
 IDs de tipos e campos variam por instalação: vêm da configuração do espelho.
 """
@@ -39,6 +41,7 @@ class Espelho:
         PRIO = conf.get("prioridades", PRIO_PADRAO)
         self.url, auth = _env()
         self.h = {"Authorization": "Basic " + auth, "Accept": "application/json", "Content-Type": "application/json"}
+        self._pai_e_epico = {}
 
     def _r(self, metodo, caminho, corpo=None, tolera=()):
         req = urllib.request.Request(self.url + caminho, method=metodo, headers=self.h,
@@ -89,6 +92,15 @@ class Espelho:
         if not t: raise SystemExit(f"Jira: sem transição {atual} → {status} em {chave}")
         self._r("POST", f"/rest/api/3/issue/{chave}/transitions", {"transition": {"id": t["id"]}})
 
+    def _epico(self, pai_ref):
+        """O pai é épico? A referência criada por esta versão já diz; a antiga é consultada uma vez."""
+        if "epico" in pai_ref: return pai_ref["epico"]
+        k = pai_ref["chave"]
+        if k not in self._pai_e_epico:
+            t = self._r("GET", f"/rest/api/3/issue/{k}?fields=issuetype")["fields"]["issuetype"]
+            self._pai_e_epico[k] = t.get("hierarchyLevel") == 1 or t["id"] == TIPOS["Épico"]
+        return self._pai_e_epico[k]
+
     def upsert(self, c, ref, pai_ref):
         rot = [f"op-{c['op_id']}", "projeto-" + c["projeto_id"]]
         if c["tipo"] == "Marco": rot.append("marco")
@@ -101,7 +113,8 @@ class Espelho:
         f[SP] = c["horas"]
         if c["tipo"] != "Épico":
             f[SPRINT] = self.sprint_id.get(c["sprint"]) if c["sprint"] else None
-        if pai_ref: f["parent"] = {"key": pai_ref["chave"]}
+        if pai_ref and self._epico(pai_ref): f["parent"] = {"key": pai_ref["chave"]}
+        elif pai_ref: rot.append(f"pai-op-{c['pai_id']}")          # pai tarefa: o Jira recusa o campo pai
         adotado = False
         if ref:
             self._r("PUT", f"/rest/api/3/issue/{ref['chave']}", {"fields": f})
@@ -121,4 +134,5 @@ class Espelho:
                     if not achado: raise SystemExit(f"Jira: criação de OP#{c['op_id']} não confirmada")
                     ref = {"chave": achado}
         self._transicionar(ref["chave"], c["status"])
+        ref = dict(ref, epico=c["tipo"] == "Épico")
         return dict(ref, _adotado=True) if adotado else ref
